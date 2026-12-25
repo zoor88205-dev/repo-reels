@@ -169,16 +169,19 @@ def speak(text, path):
         "generationConfig": {"responseModalities": ["AUDIO"],
                              "speechConfig": {"voiceConfig": {"voice": "Fenrir"}}}}
     for wait in (35, 65, 0):
-        r = httpx.post("https://generativelanguage.googleapis.com/v1beta/models/"
-                       "gemini-3.8-flash-tts:generateContent", json=body, timeout=120,
-                       headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-        if r.status_code == 200:
-            data = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-            path.write_bytes(base64.b64decode(data))
-            return True
-        print("voice HTTP", r.status_code)
-        if r.status_code not in (429, 500, 503) or not wait:
-            break
+        try:
+            r = httpx.post("https://generativelanguage.googleapis.com/v1beta/models/"
+                           "gemini-3.8-flash-tts:generateContent", json=body, timeout=180,
+                           headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+            if r.status_code == 200:
+                data = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+                path.write_bytes(base64.b64decode(data))
+                return True
+            print("voice HTTP", r.status_code, flush=True)
+            if r.status_code not in (429, 500, 503):
+                break
+        except Exception as e:  # noqa: BLE001 - timeout or unexpected reply
+            print("voice attempt failed:", type(e).__name__, flush=True)
         time.sleep(wait)
     return False
 

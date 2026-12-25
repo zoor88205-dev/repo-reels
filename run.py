@@ -132,18 +132,21 @@ Description: {repo['description']}
 README:
 {repo['readme']}"""
     for wait in (30, 90, 0):
-        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI}:generateContent",
-                       headers={"x-goog-api-key": env("GEMINI_API_KEY")}, timeout=120, json={
-                           "contents": [{"parts": [{"text": prompt}]}],
-                           "generationConfig": {"responseMimeType": "application/json"}})
         try:
+            print("writing the script...", flush=True)
+            r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI}:generateContent",
+                           headers={"x-goog-api-key": env("GEMINI_API_KEY")}, timeout=300, json={
+                               "contents": [{"parts": [{"text": prompt}]}],
+                               "generationConfig": {"responseMimeType": "application/json"}})
+            if r.status_code != 200:
+                print("script HTTP", r.status_code, r.text[:200])
             r.raise_for_status()
             s = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
             assert len(s["voice"]) == 6 and len(s["points"]) == 3 and len(s["problems"]) == 3
             assert all(isinstance(s[k], str) for k in ("hook_top", "hook_bottom", "problem_title", "catch"))
             break
-        except Exception as e:  # noqa: BLE001 - busy service or bad reply
-            print("script attempt failed:", type(e).__name__, r.status_code)
+        except Exception as e:  # noqa: BLE001 - slow or busy service, or bad reply
+            print("script attempt failed:", type(e).__name__, flush=True)
             time.sleep(wait)
     else:
         raise RuntimeError("The script writer failed three times")
