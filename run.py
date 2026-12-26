@@ -112,6 +112,25 @@ def pick_repo() -> dict:
 
 
 # ---------- script ----------
+def text_models() -> list[str]:
+    """Preferred model first, then other Flash models this key can use."""
+    names = []
+    try:
+        r = httpx.get("https://generativelanguage.googleapis.com/v1beta/models",
+                      headers={"x-goog-api-key": env("GEMINI_API_KEY")},
+                      params={"pageSize": 1000}, timeout=60)
+        r.raise_for_status()
+        for m in r.json()["models"]:
+            name = m["name"].removeprefix("models/")
+            if ("generateContent" in m.get("supportedGenerationMethods", [])
+                    and re.fullmatch(r"gemini-[\d.]+-flash(-lite)?|gemini-flash(-lite)?-latest", name)):
+                names.append(name)
+    except Exception as e:  # noqa: BLE001 - the preferred model still works
+        print("model list failed:", type(e).__name__)
+    others = sorted((n for n in names if n != GEMINI), reverse=True)
+    return [GEMINI] + others[:5]
+
+
 def write_script(repo: dict) -> dict:
     styles = ["a command to stop a bad habit", "a painful question", "a curiosity gap",
               "a surprising contrast", "a POV line", "a mistake the viewer makes", "a bold promise of less effort"]
@@ -131,10 +150,12 @@ Repo: {repo['full_name']}
 Description: {repo['description']}
 README:
 {repo['readme']}"""
-    for wait in (30, 90, 0):
+    models = text_models()
+    attempts = [(m, 5) for m in models] + [(m, 60) for m in models[:3]]
+    for model, wait in attempts:
         try:
-            print("writing the script...", flush=True)
-            r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI}:generateContent",
+            print("writing the script with", model, flush=True)
+            r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                            headers={"x-goog-api-key": env("GEMINI_API_KEY")}, timeout=300, json={
                                "contents": [{"parts": [{"text": prompt}]}],
                                "generationConfig": {"responseMimeType": "application/json"}})
@@ -149,7 +170,7 @@ README:
             print("script attempt failed:", type(e).__name__, flush=True)
             time.sleep(wait)
     else:
-        raise RuntimeError("The script writer failed three times")
+        raise RuntimeError("All script models are busy or unavailable. Run again later.")
     if s.get("command") and (s["command"] not in repo["readme"] or len(s["command"]) > 45):
         s["command"] = ""  # only show commands that really are in the README
     return s
