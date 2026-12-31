@@ -28,5 +28,11 @@
   "media_id": "18460087504131711",
   "repo": "rtk-ai/rtk",
   "topic": "productivity"
+ },
+ {
+  "key": "AgAD4x4AAk0ksFU",
+  "media_id": "18105799529654407",
+  "repo": "google-gemini/gemini-cli",
+  "topic": "cli"
  }
 ]
