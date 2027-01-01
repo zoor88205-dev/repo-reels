@@ -28,5 +28,10 @@
   "repo": "google-gemini/gemini-cli",
   "topic": "cli",
   "date": "2026-12-31"
+ },
+ {
+  "repo": "langgenius/dify",
+  "topic": "automation",
+  "date": "2027-01-01"
  }
 ]
