@@ -34,5 +34,11 @@
   "media_id": "18105799529654407",
   "repo": "google-gemini/gemini-cli",
   "topic": "cli"
+ },
+ {
+  "key": "AgADPiQAAkmruVU",
+  "media_id": "18175733515478532",
+  "repo": "langgenius/dify",
+  "topic": "automation"
  }
 ]
