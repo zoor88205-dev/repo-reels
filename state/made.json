@@ -33,5 +33,10 @@
   "repo": "langgenius/dify",
   "topic": "automation",
   "date": "2027-01-01"
+ },
+ {
+  "repo": "unslothai/unsloth",
+  "topic": "self-hosted",
+  "date": "2027-01-02"
  }
 ]
